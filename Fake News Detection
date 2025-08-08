@@ -1,0 +1,58 @@
+import pandas as pd
+
+data = pd.read_csv("fake_or_real_news.csv")
+print(data.head())
+
+# Check columns
+print(data.columns)
+
+import string
+import nltk
+from nltk.corpus import stopwords
+nltk.download('stopwords')
+
+stop_words = set(stopwords.words('english'))
+
+def preprocess(text):
+    text = text.lower()
+    text = ''.join([char for char in text if char not in string.punctuation])
+    words = text.split()
+    words = [word for word in words if word not in stop_words]
+    return ' '.join(words)
+
+data['content'] = (data['title'] + " " + data['text']).apply(preprocess)
+data['label'] = data['label'].map({'FAKE': 0, 'REAL': 1})
+
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+vectorizer = TfidfVectorizer()
+X = vectorizer.fit_transform(data['message'])
+y = data['label']
+
+from sklearn.model_selection import train_test_split
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, classification_report
+
+# Split data
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+# Naive Bayes
+nb_model = MultinomialNB()
+nb_model.fit(X_train, y_train)
+nb_preds = nb_model.predict(X_test)
+
+print("Naive Bayes Accuracy:", accuracy_score(y_test, nb_preds))
+print(classification_report(y_test, nb_preds))
+
+# Logistic Regression
+lr_model = LogisticRegression(max_iter=1000)
+lr_model.fit(X_train, y_train)
+lr_preds = lr_model.predict(X_test)
+
+print("Logistic Regression Accuracy:", accuracy_score(y_test, lr_preds))
+print(classification_report(y_test, lr_preds))
+
+sample_email = ["Congratulations! You've won $1000, click here to claim"]
+sample_email_transformed = vectorizer.transform(sample_email)
+print("Prediction:", nb_model.predict(sample_email_transformed))
